@@ -10,7 +10,8 @@
  *
  * Quote cards are Instagram Stories (1080x1920, UI-safe margins) by default; add --feed for 4:5 (1080x1350).
  * Quote themes: "art" (sharp story art fading into a wine panel) and "cream" (brand cream, type only).
- * Add --only=3,7 to re-render just those numbered quotes from a batch.
+ * Add --only=3,7 (or --only=cream / --only=art) to re-render just those cards from a batch.
+ * Cream-theme colors can be set per story in scripts/instagram/palettes.json (keyed by slug).
  * Batch quotes are checked against the story text and rendered from the story's exact characters.
  *
  * <slug> is the _stories filename without .md (or any unique substring, e.g. "birchbright").
@@ -97,7 +98,15 @@ function sizeFor(text, avail, max) {
   return 34;
 }
 
-function quoteCard(story, file, text, { theme = 'art', focus = '50% 50% 1', tag = '' } = {}) {
+const BRAND = { bg: '#FFF5EE', fg: '#5C4033', accent: '#C0392B', dark: false };
+function paletteFor(slug) {
+  const p = path.join(__dirname, 'palettes.json');
+  const all = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+  return { ...BRAND, ...(all[slug] || {}) };
+}
+
+function quoteCard(story, file, text, { theme = 'art', focus = '50% 50% 1', tag = '', slug = '' } = {}) {
+  const pal = paletteFor(slug);
   const [px, py, zoom] = focus.split(/\s+/).map(v => parseFloat(v));
   const L = FEED
     ? { H: 1350, ART_H: 760, CTOP: theme === 'art' ? 640 : 120, PADBOT: 200, FOOTBOT: 70 }
@@ -105,7 +114,7 @@ function quoteCard(story, file, text, { theme = 'art', focus = '50% 50% 1', tag 
   const avail = (L.H - L.CTOP - L.PADBOT) - 90 - 40 - 29 - 24 - 40;   // minus mark, rule, source, margins
   const QSIZE = sizeFor(text, avail, theme === 'art' ? 56 : 72);
   const out = path.join(ROOT, 'instagram-out', `${file}-quote${tag}-${FEED ? 'feed' : 'story'}.png`);
-  render('quote', baseVars(story, { QUOTE: esc(text), QSIZE, THEME: theme, POSX: px, POSY: py, ZOOM: zoom || 1, ...L }), out, L.H);
+  render('quote', baseVars(story, { QUOTE: esc(text), QSIZE, THEME: theme, BG: pal.bg, FG: pal.fg, ACCENT: pal.accent, CHIP: pal.dark ? 'chip' : '', POSX: px, POSY: py, ZOOM: zoom || 1, ...L }), out, L.H);
 }
 
 function batch(slug) {
@@ -119,9 +128,9 @@ function batch(slug) {
     : [`${file}.md`];
   const bodies = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
   const items = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-  const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number);
+  const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
   items.forEach((it, n) => {
-    if (only.length && !only.includes(n + 1)) return;
+    if (only.length && !only.includes(String(n + 1)) && !only.includes(it.theme)) return;
     const nq = norm(it.text);
     let exact = null;
     for (const body of bodies) {
@@ -129,7 +138,7 @@ function batch(slug) {
       if (i >= 0) { exact = body.slice(i, i + it.text.length); break; }
     }
     if (!exact) throw new Error(`Quote ${n + 1} is not in the story text: "${it.text.slice(0, 50)}..."`);
-    quoteCard(story, file, exact, { theme: it.theme, focus: it.focus, tag: `-${String(n + 1).padStart(2, '0')}` });
+    quoteCard(story, file, exact, { slug, theme: it.theme, focus: it.focus, tag: `-${String(n + 1).padStart(2, '0')}` });
   });
 }
 
@@ -154,5 +163,5 @@ if (kind === 'all') {
   makePromo(slug);
 } else {
   const { story, file } = findStory(slug);
-  quoteCard(story, file, quote.replace(/^[“"]|[”"]$/g, ''), { tag: `-${String(Date.now()).slice(-6)}` });
+  quoteCard(story, file, quote.replace(/^[“"]|[”"]$/g, ''), { slug, tag: `-${String(Date.now()).slice(-6)}` });
 }
