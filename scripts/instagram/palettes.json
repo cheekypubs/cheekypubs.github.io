@@ -1,0 +1,28 @@
+{
+  "the-birchbright-restitution": {
+    "bg": "#F5E2B3",
+    "fg": "#3A1A10",
+    "accent": "#A3201B"
+  },
+  "down-she-fell": {
+    "bg": "#DDEBEA",
+    "fg": "#1E3A43",
+    "accent": "#D2622A"
+  },
+  "hudsons-best": {
+    "bg": "#1E2B24",
+    "fg": "#F3E6CF",
+    "accent": "#E09A45",
+    "dark": true
+  },
+  "school-blues": {
+    "bg": "#F7DCE3",
+    "fg": "#4A2A38",
+    "accent": "#B8386B"
+  },
+  "the-advisor": {
+    "bg": "#E6E0EE",
+    "fg": "#2B2440",
+    "accent": "#6B3FA0"
+  }
+}
